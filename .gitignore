@@ -34,3 +34,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# CLIPのモデルキャッシュ・アップロード画像
+backend/.model_cache/
