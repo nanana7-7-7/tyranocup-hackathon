@@ -215,22 +215,6 @@ export default function DrawingCanvas() {
         <div className="drawing-area">
             <div className="canvas-wrap">
                 <div className="toolbar">
-                    {["#000000", "#e53935", "#fb8c00", "#fdd835",
-                    "#43a047", "#1e88e5", "#8e24aa", "#6d4c41"].map((c) => (
-                        <button
-                            key={c}
-                            className="color-button"
-                            onClick={() => {
-                                setColor(c);
-                                if (tool === "eraser") setTool("pen");
-                            }}
-                            style={{
-                                background: c,
-                                border: color === c && tool === "pen" ? "3px solid #333" : "1px solid #ccc",
-                            }}
-                            aria-label={c}
-                        />
-                    ))}
                     <button
                         onClick={() => setTool("pen")}
                         style={{ background: tool === "pen" ? "#e8dfc8" : undefined }}
@@ -262,6 +246,23 @@ export default function DrawingCanvas() {
                         />
                         {brushSize}
                     </label>
+                    <br></br>
+                    {["#000000", "#e53935", "#fb8c00", "#fdd835",
+                    "#43a047", "#1e88e5", "#8e24aa", "#6d4c41"].map((c) => (
+                        <button
+                            key={c}
+                            className="color-button"
+                            onClick={() => {
+                                setColor(c);
+                                if (tool === "eraser") setTool("pen");
+                            }}
+                            style={{
+                                background: c,
+                                border: color === c && tool === "pen" ? "3px solid #333" : "1px solid #ccc",
+                            }}
+                            aria-label={c}
+                        />
+                    ))}
                 </div>
                 <canvas
                     ref={canvasRef}
