@@ -10,7 +10,7 @@ main {
   gap: 16px;
 }
 
-canvas {
+.drawing-area canvas {
   display: block;
   width: min(80vw, 512px);
   height: auto;
@@ -24,4 +24,14 @@ button {
   padding: 12px 32px;
   font-size: 18px;
   cursor: pointer;
+}
+
+.gallery {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.gallery canvas {
+  display: block;
 }
