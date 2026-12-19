@@ -2,8 +2,10 @@ import os
 import uuid
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from database import get_connection
+from services.classifier import classify_image
 
 router=APIRouter(
     prefix="/api/drawings",
@@ -28,7 +30,7 @@ async def upload_drawing(
     if image.content_type not in allowed_types:
         raise HTTPException(
             status_code=400,
-            details="JPEG, PNG, WebP形式の画像を送信してください"
+            detail="JPEG, PNG, WebP形式の画像を送信してください"
         )
 
     # 一意なファイル名を生成
@@ -42,6 +44,13 @@ async def upload_drawing(
             while chunk := await image.read(1024 * 1024):
                 f.write(chunk)
 
+        # CLIPで分類(失敗してもアップロード自体は成功させる)
+        try:
+            prediction = await run_in_threadpool(classify_image, image_path)
+        except Exception as e:
+            print(f"classify failed: {e}")
+            prediction = {"label": None, "confidence": 0.0, "top3": []}
+
         # DBに画像情報を保存
         with get_connection() as conn:
             with conn.cursor() as cur:
@@ -52,7 +61,7 @@ async def upload_drawing(
                     VALUES (%s,%s,%s)
                     RETURNING id, title, image_path, predicted_label, created_at;
                     """,
-                    (title, image_path, None)
+                    (title, image_path, prediction["label"])
                 )
                 result=cur.fetchone()
 
@@ -61,7 +70,9 @@ async def upload_drawing(
             "title": result[1],
             "image_path": result[2],
             "predicted_label": result[3],
-            "created_at": result[4]
+            "created_at": result[4],
+            "confidence": prediction["confidence"],
+            "top3": prediction["top3"]
         }
     except Exception as e:
         # DB登録に失敗した場合は保存した画像を削除

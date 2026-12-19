@@ -4,3 +4,4 @@ opencv-python-headless
 numpy
 psycopg[binary]
 python-multipart
+open_clip_torch
