@@ -1,5 +1,6 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
+import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 
 export default function Gallery() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -31,6 +32,20 @@ export default function Gallery() {
 
     renderer.setSize(window.innerWidth, window.innerHeight);
     container.appendChild(renderer.domElement);
+
+    const controls = new PointerLockControls(
+      camera,
+      renderer.domElement
+    );
+
+    const handleClick = () => {
+      controls.lock();
+    };
+
+    renderer.domElement.addEventListener(
+      "click",
+      handleClick
+    );
 
     // 美術館のサイズ
     const ROOM_WIDTH = 12;
@@ -141,6 +156,69 @@ export default function Gallery() {
       scene.add(light);
     }
 
+    // キーボードの入力状態
+    const keys = {
+      forward: false,
+      backward: false,
+      left: false,
+      right: false,
+    };
+
+    // キー入力開始
+    const handleKeyDown = (event: KeyboardEvent) => {
+      switch (event.code) {
+        case "KeyW":
+          keys.forward = true;
+          break;
+
+        case "KeyS":
+          keys.backward = true;
+          break;
+        
+        case "KeyA":
+          keys.left = true;
+          break;
+        
+        case "KeyD":
+          keys.right = true;
+          break;
+      }
+    };
+
+    // キー入力終了
+    const handleKeyUp = (event: KeyboardEvent) => {
+      switch (event.code) {
+        case "KeyW":
+          keys.forward = false;
+          break;
+
+        case "KeyS":
+          keys.backward = false;
+          break;
+        
+        case "KeyA":
+          keys.left = false;
+          break;
+        
+        case "KeyD":
+          keys.right = false;
+          break;
+      }
+    };
+
+    // 入力状態のリセット
+    const resetKeys = () => {
+      keys.forward = false;
+      keys.backward = false;
+      keys.left = false;
+      keys.right = false;
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", resetKeys);
+    controls.addEventListener("unlock", resetKeys);
+
     // ウィンドウサイズ変更への対応
     const handleResize = () => {
       camera.aspect =
@@ -156,13 +234,71 @@ export default function Gallery() {
 
     window.addEventListener("resize", handleResize);
 
+    // 移動速度(1秒当たりの移動距離)
+    const MOVE_SPEED = 4;
+
+    // 壁との最低距離
+    const PLAYER_RADIUS = 0.3;
+
+    // 前回の描画時刻
+    let previousTime = performance.now();
+
     // 描画処理
     const animate = () => {
+      const currentTime = performance.now();
+
+      const delta = Math.min(
+        (currentTime - previousTime) / 1000,
+        0.05
+      );
+
+      previousTime = currentTime;
+
+      if (controls.isLocked) {
+        //移動方向の計算
+        const forward = Number(keys.forward) - Number(keys.backward);
+
+        const right = Number(keys.right) - Number(keys.left);
+
+        // 斜め移動の速度補正
+        const length = Math.hypot(forward, right);
+
+        if (length > 0) {
+          controls.moveForward(
+            (forward / length) * MOVE_SPEED * delta
+          );
+
+          controls.moveRight(
+            (right / length) * MOVE_SPEED * delta
+          );
+        }
+
+        // 壁のすり抜け防止
+        const limitX = ROOM_WIDTH / 2 - WALL_THICKNESS / 2 - PLAYER_RADIUS;
+
+        const limitZ = ROOM_DEPTH / 2 - WALL_THICKNESS / 2 - PLAYER_RADIUS;
+
+        camera.position.x = THREE.MathUtils.clamp(
+          camera.position.x,
+          -limitX,
+          limitX
+        );
+
+        camera.position.z = THREE.MathUtils.clamp(
+          camera.position.z,
+          -limitZ,
+          limitZ
+        );
+
+        // カメラの高さを固定
+        camera.position.y = 1.7;
+      }
+
       renderer.render(scene, camera);
     };
 
     renderer.setAnimationLoop(animate);
-
+      
     // 終了処理
     return () => {
       renderer.setAnimationLoop(null);
@@ -179,6 +315,23 @@ export default function Gallery() {
       wallMaterial.dispose();
       ceilingMaterial.dispose();
 
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", resetKeys);
+
+      renderer.domElement.removeEventListener(
+        "click",
+        handleClick
+      );
+
+      controls.removeEventListener("unlock", resetKeys);
+
+      if (controls.isLocked) {
+        controls.unlock();
+      }
+
+      controls.dispose();
+      
       renderer.dispose();
       container.removeChild(renderer.domElement);
     };
