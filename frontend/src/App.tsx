@@ -1,5 +1,5 @@
 import DrawingCanvas from './components/DrawingCanvas';
-import Gallary from './components/Gallary';
+import Gallary from './components/Gallery';
 import './App.css';
 
 function App() {
