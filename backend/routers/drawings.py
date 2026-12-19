@@ -3,6 +3,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from database import get_connection
 from services.classifier import classify_image
@@ -120,3 +121,37 @@ def check_database():
             "status": "error",
             "message": str(e)
         }
+
+
+@router.get("/{drawing_id}/image")
+def get_drawing_image(drawing_id: int):
+    conn = get_connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute(
+            "SELECT image_path FROM drawings WHERE id = %s",
+            (drawing_id,)
+        )
+
+        result = cur.fetchone()
+
+        if result is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Drawing not found"
+            )
+
+        image_path = result[0]
+
+        if not os.path.isfile(image_path):
+            raise HTTPException(
+                status_code=404,
+                detail="Image file not found"
+            )
+
+        return FileResponse(image_path)
+
+    finally:
+        cur.close()
+        conn.close()
