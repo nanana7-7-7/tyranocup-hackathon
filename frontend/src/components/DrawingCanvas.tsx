@@ -5,7 +5,7 @@ export default function DrawingCanvas() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isDrawing = useRef(false);
     const [color, setColor] = useState("#000000");
-    const [tool, setTool] = useState<"pen" | "eraser">("pen");
+    const [tool, setTool] = useState<"pen" | "eraser" | "fill">("pen");
     const [brushSize, setBrushSize] = useState(8);
     const history = useRef<string[]>([]);
     const [title, setTitle] = useState("");
@@ -36,6 +36,63 @@ export default function DrawingCanvas() {
         img.src = prev;
     };
 
+    const floodFill = (startX: number, startY: number, fillColor: string) => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) return;
+
+        const { width, height } = canvas;
+        const imageData = ctx.getImageData(0, 0, width, height);
+        const data = imageData.data;
+
+        const x0 = Math.floor(startX);
+        const y0 = Math.floor(startY);
+        const startIndex = (y0 * width + x0) * 4;
+        const target = [
+            data[startIndex],
+            data[startIndex + 1],
+            data[startIndex + 2],
+        ];
+
+        const fill = [
+            parseInt(fillColor.slice(1, 3), 16),
+            parseInt(fillColor.slice(3, 5), 16),
+            parseInt(fillColor.slice(5, 7), 16),
+        ];
+
+        // すでに同じ色なら何もしない
+        if (target.every((v, i) => Math.abs(v - fill[i]) < 10)) return;
+
+        const visited = new Uint8Array(width * height);
+        const stack: [number, number][] = [[x0, y0]];
+
+        const matches = (index: number) =>
+            Math.abs(data[index] - target[0]) < 48 &&
+            Math.abs(data[index + 1] - target[1]) < 48 &&
+            Math.abs(data[index + 2] - target[2]) < 48;
+
+        while (stack.length > 0) {
+            const [x, y] = stack.pop()!;
+            if (x < 0 || x >= width || y < 0 || y >= height) continue;
+
+            const pos = y * width + x;
+            if (visited[pos]) continue;
+            visited[pos] = 1;
+
+            const index = pos * 4;
+            if (!matches(index)) continue;
+
+            data[index] = fill[0];
+            data[index + 1] = fill[1];
+            data[index + 2] = fill[2];
+            data[index + 3] = 255;
+
+            stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+    };
+
     // Canvasの初期化
     useEffect(() => {
         clearCanvas();
@@ -54,14 +111,19 @@ export default function DrawingCanvas() {
 
     // 描画開始
     const startDrawing = (e: PointerEvent<HTMLCanvasElement>) => {
+        const { x, y } = getPosition(e);
+
+        if (tool === "fill") {
+            saveHistory();
+            floodFill(x, y, color);
+            return;
+        }
         if (isDrawing.current || !e.isPrimary) return;
 
         const ctx = canvasRef.current?.getContext("2d");
         if (!ctx) return;
 
         e.currentTarget.setPointerCapture(e.pointerId);
-
-        const { x, y } = getPosition(e);
 
         saveHistory();
         isDrawing.current=true;
@@ -158,7 +220,10 @@ export default function DrawingCanvas() {
                         <button
                             key={c}
                             className="color-button"
-                            onClick={() => { setColor(c); setTool("pen"); }}
+                            onClick={() => {
+                                setColor(c);
+                                if (tool === "eraser") setTool("pen");
+                            }}
                             style={{
                                 background: c,
                                 border: color === c && tool === "pen" ? "3px solid #333" : "1px solid #ccc",
@@ -167,6 +232,7 @@ export default function DrawingCanvas() {
                         />
                     ))}
                     <button onClick={() => setTool("eraser")}>消しゴム</button>
+                    <button onClick={() => setTool("fill")}>塗りつぶし</button>
                     <button onClick={undo}>ひとつ戻る</button>
                     <button onClick={() => { saveHistory(); clearCanvas(); }}>全消去</button>
                     <label>
