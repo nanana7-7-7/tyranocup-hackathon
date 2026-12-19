@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from database import get_connection
 from services.classifier import classify_image
+from services.classifier import classify_image, LABELS_JA
 
 router=APIRouter(
     prefix="/api/drawings",
@@ -98,8 +99,10 @@ def get_drawings():
             "id": row[0],
             "title": row[1],
             "image_path": row[2],
+            "image_url": f"/api/drawings/{row[0]}/image",
             "predicted_label": row[3],
-            "create_at": row[4]
+            "predicted_label_ja": LABELS_JA.get(row[3], row[3]),
+            "created_at": row[4]
         }
         for row in results
     ]
