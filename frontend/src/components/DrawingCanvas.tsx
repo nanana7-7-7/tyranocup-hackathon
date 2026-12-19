@@ -76,21 +76,33 @@ export default function DrawingCanvas() {
     };
 
     // CanvasをPNG画像に変換する
-    const exportImage = () => {
+    const sendImage = () => {
         const canvas = canvasRef.current;
 
         if (!canvas) return;
 
-        canvas.toBlob((blob) => {
+        canvas.toBlob(async (blob) => {
             if (!blob) return;
             
-            console.log(blob);
+            const formData = new FormData();
 
-            const url = URL.createObjectURL(blob);
+            formData.append("file", blob, "drawing.png");
 
-            window.open(url, "_blank");
+            try {
+                const response = await fetch("/api/drawings/upload", {
+                    method: "POST",
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP Error: ${response.status}`);
+                }
+            } catch (error) {
+                console.error(error);
+                alert("画像の送信に失敗しました。");
+            }
         }, "image/png");
-    }
+    };
 
     return (
         <div className="drawing-area">
@@ -106,7 +118,7 @@ export default function DrawingCanvas() {
             />
 
             <button onClick={clearCanvas}>全消去</button>
-            <button onClick={exportImage}>画像変換</button>
+            <button onClick={sendImage}>作品の送信</button>
         </div>
     );
 }
