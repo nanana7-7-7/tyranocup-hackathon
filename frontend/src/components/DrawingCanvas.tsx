@@ -6,10 +6,12 @@ export default function DrawingCanvas() {
     const isDrawing = useRef(false);
     const [color, setColor] = useState("#000000");
     const [tool, setTool] = useState<"pen" | "eraser">("pen");
+    const [brushSize, setBrushSize] = useState(8);
     const history = useRef<string[]>([]);
     const [title, setTitle] = useState("");
     const [sending, setSending] = useState(false);
     const [result, setResult] = useState<{
+        id: number;
         predicted_label_ja: string | null;
         confidence: number;
         top3: { label_ja: string; prob: number }[];
@@ -65,7 +67,7 @@ export default function DrawingCanvas() {
         isDrawing.current=true;
 
         ctx.strokeStyle=tool==="eraser" ? "white" : color;
-        ctx.lineWidth = tool === "eraser" ? 24 : 8;
+        ctx.lineWidth = tool === "eraser" ? brushSize * 3 : brushSize;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
 
@@ -167,6 +169,17 @@ export default function DrawingCanvas() {
                     <button onClick={() => setTool("eraser")}>消しゴム</button>
                     <button onClick={undo}>ひとつ戻る</button>
                     <button onClick={() => { saveHistory(); clearCanvas(); }}>全消去</button>
+                    <label>
+                        太さ
+                        <input
+                            type="range"
+                            min={2}
+                            max={40}
+                            value={brushSize}
+                            onChange={(e) => setBrushSize(Number(e.target.value))}
+                        />
+                        {brushSize}
+                    </label>
                 </div>
                 <canvas
                     ref={canvasRef}
@@ -208,6 +221,16 @@ export default function DrawingCanvas() {
                                 </li>
                             ))}
                         </ul>
+
+                        {result && (
+                            <figure className="last-work">
+                                <img
+                                    src={`/api/drawings/${result.id}/image`}
+                                    alt="送信した作品"
+                                />
+                                <figcaption>飾った作品</figcaption>
+                            </figure>
+                        )}
                     </div>
                 )}
             </aside>
