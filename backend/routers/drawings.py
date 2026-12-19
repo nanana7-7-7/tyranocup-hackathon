@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from database import get_connection
 from services.classifier import classify_image
+from services.classifier import classify_image, LABELS_JA
 
 router=APIRouter(
     prefix="/api/drawings",
@@ -73,7 +74,8 @@ async def upload_drawing(
             "predicted_label": result[3],
             "created_at": result[4],
             "confidence": prediction["confidence"],
-            "top3": prediction["top3"]
+            "top3": prediction["top3"],
+            "predicted_label_ja": LABELS_JA.get(result[3], result[3])
         }
     except Exception as e:
         # DB登録に失敗した場合は保存した画像を削除
@@ -98,8 +100,10 @@ def get_drawings():
             "id": row[0],
             "title": row[1],
             "image_path": row[2],
+            "image_url": f"/api/drawings/{row[0]}/image",
             "predicted_label": row[3],
-            "create_at": row[4]
+            "predicted_label_ja": LABELS_JA.get(row[3], row[3]),
+            "created_at": row[4]
         }
         for row in results
     ]
@@ -155,3 +159,36 @@ def get_drawing_image(drawing_id: int):
     finally:
         cur.close()
         conn.close()
+
+@router.get("/rooms")
+def get_rooms():
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT id, title, predicted_label, created_at
+                FROM drawings
+                ORDER BY created_at DESC;
+            """)
+            results = cur.fetchall()
+
+    rooms = {}
+    for row in results:
+        label = row[2]
+        if label not in rooms:
+            rooms[label] = {
+                "label": label,
+                "label_ja": LABELS_JA.get(label, label) or "わからない部屋",
+                "drawings": []
+            }
+        rooms[label]["drawings"].append({
+            "id": row[0],
+            "title": row[1],
+            "image_url": f"/api/drawings/{row[0]}/image",
+            "created_at": row[3]
+        })
+
+    return sorted(
+        rooms.values(),
+        key=lambda room: len(room["drawings"]),
+        reverse=True
+    )

@@ -1,9 +1,38 @@
-import { useRef, useEffect } from "react";
 import type { PointerEvent } from "react";
+import { useRef, useEffect, useState } from "react";
 
 export default function DrawingCanvas() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const isDrawing = useRef(false);
+    const [color, setColor] = useState("#000000");
+    const [tool, setTool] = useState<"pen" | "eraser">("pen");
+    const history = useRef<string[]>([]);
+    const [title, setTitle] = useState("");
+    const [sending, setSending] = useState(false);
+    const [result, setResult] = useState<{
+        predicted_label_ja: string | null;
+        confidence: number;
+        top3: { label_ja: string; prob: number }[];
+    } | null>(null);
+
+    // undo用に今の絵を保存する
+    const saveHistory = () => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        history.current.push(canvas.toDataURL());
+        if (history.current.length > 20) history.current.shift();
+    };
+
+    const undo = () => {
+        const canvas = canvasRef.current;
+        const prev = history.current.pop();
+        if (!canvas || !prev) return;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0);
+        img.src = prev;
+    };
 
     // Canvasの初期化
     useEffect(() => {
@@ -32,10 +61,11 @@ export default function DrawingCanvas() {
 
         const { x, y } = getPosition(e);
 
-        isDrawing.current = true;
+        saveHistory();
+        isDrawing.current=true;
 
-        ctx.strokeStyle = "black";
-        ctx.lineWidth = 8;
+        ctx.strokeStyle=tool==="eraser" ? "white" : color;
+        ctx.lineWidth = tool === "eraser" ? 24 : 8;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
 
@@ -78,15 +108,20 @@ export default function DrawingCanvas() {
     // CanvasをPNG画像に変換する
     const sendImage = () => {
         const canvas = canvasRef.current;
-
-        if (!canvas) return;
+        if (!canvas || sending) return;
+        
+        setSending(true);
+        setResult(null);
 
         canvas.toBlob(async (blob) => {
-            if (!blob) return;
+            if (!blob) {
+                setSending(false);
+                return;
+            };
             
             const formData = new FormData();
 
-            formData.append("title", "無題");
+            formData.append("title", title.trim() || "無題");
             formData.append("image", blob, "drawing.png");
 
             try {
@@ -98,28 +133,84 @@ export default function DrawingCanvas() {
                 if (!response.ok) {
                     throw new Error(`HTTP Error: ${response.status}`);
                 }
+
+                setResult(await response.json());
+                clearCanvas();
+                setTitle("");
+                history.current=[];
             } catch (error) {
                 console.error(error);
                 alert("画像の送信に失敗しました。");
+            } finally {
+                setSending(false);
             }
         }, "image/png");
     };
 
     return (
         <div className="drawing-area">
-            <canvas
-                ref={canvasRef}
-                width={512}
-                height={512}
-                onPointerDown={startDrawing}
-                onPointerMove={draw}
-                onPointerUp={stopDrawing}
-                onPointerCancel={stopDrawing}
-                onLostPointerCapture={stopDrawing}
-            />
+            <div className="canvas-wrap">
+                <div className="toolbar">
+                    {["#000000", "#e53935", "#fb8c00", "#fdd835",
+                    "#43a047", "#1e88e5", "#8e24aa", "#6d4c41"].map((c) => (
+                        <button
+                            key={c}
+                            className="color-button"
+                            onClick={() => { setColor(c); setTool("pen"); }}
+                            style={{
+                                background: c,
+                                border: color === c && tool === "pen" ? "3px solid #333" : "1px solid #ccc",
+                            }}
+                            aria-label={c}
+                        />
+                    ))}
+                    <button onClick={() => setTool("eraser")}>消しゴム</button>
+                    <button onClick={undo}>ひとつ戻る</button>
+                    <button onClick={() => { saveHistory(); clearCanvas(); }}>全消去</button>
+                </div>
+                <canvas
+                    ref={canvasRef}
+                    className="drawing-canvas"
+                    width={960}
+                    height={640}
+                    onPointerDown={startDrawing}
+                    onPointerMove={draw}
+                    onPointerUp={stopDrawing}
+                    onPointerCancel={stopDrawing}
+                    onLostPointerCapture={stopDrawing}
+                />
+            </div>
 
-            <button onClick={clearCanvas}>全消去</button>
-            <button onClick={sendImage}>作品の送信</button>
+            <aside className="side-panel">
+                <input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="作品のタイトル"
+                    maxLength={100}
+                />
+                <button onClick={sendImage} disabled={sending}>
+                    {sending ? "判定中…" : "作品の送信"}
+                </button>
+
+                {sending && <p>AIがどの部屋に飾るか考え中…</p>}
+
+                {result && (
+                    <div className="result">
+                        <p>
+                            {result.predicted_label_ja
+                                ? `「${result.predicted_label_ja}の部屋」に飾りました！`
+                                : "「わからない部屋」に飾りました！"}
+                        </p>
+                        <ul>
+                            {result.top3.map((item) => (
+                                <li key={item.label_ja}>
+                                    {item.label_ja}: {Math.round(item.prob * 100)}%
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+            </aside>
         </div>
     );
 }

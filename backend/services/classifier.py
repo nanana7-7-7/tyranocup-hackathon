@@ -90,7 +90,6 @@ LABELS = {
     # =========================
     # 鳥類
     # =========================
-    "bird": "a drawing of a bird",
     "parrot": "a drawing of a parrot",
     "penguin": "a drawing of a penguin",
     "owl": "a drawing of an owl",
@@ -124,7 +123,6 @@ LABELS = {
     # =========================
     # 魚類・海の生き物
     # =========================
-    "fish": "a drawing of a fish",
     "goldfish": "a drawing of a goldfish",
     "koi": "a drawing of a koi fish",
     "shark": "a drawing of a shark",
@@ -247,6 +245,208 @@ LABELS = {
 }
 
 
+# 英語ラベルを日本語表示に変換する辞書
+LABELS_JA = {
+    "cat": "猫",
+    "dog": "犬",
+    "rabbit": "ウサギ",
+    "hamster": "ハムスター",
+    "mouse": "ネズミ",
+    "rat": "ドブネズミ",
+    "squirrel": "リス",
+    "fox": "キツネ",
+    "wolf": "オオカミ",
+    "bear": "クマ",
+    "polar_bear": "ホッキョクグマ",
+    "panda": "パンダ",
+    "koala": "コアラ",
+    "kangaroo": "カンガルー",
+    "elephant": "ゾウ",
+    "lion": "ライオン",
+    "tiger": "トラ",
+    "leopard": "ヒョウ",
+    "cheetah": "チーター",
+    "giraffe": "キリン",
+    "zebra": "シマウマ",
+    "horse": "ウマ",
+    "donkey": "ロバ",
+    "cow": "ウシ",
+    "bull": "オス牛",
+    "sheep": "ヒツジ",
+    "goat": "ヤギ",
+    "pig": "ブタ",
+    "wild_boar": "イノシシ",
+    "deer": "シカ",
+    "moose": "ヘラジカ",
+    "reindeer": "トナカイ",
+    "monkey": "サル",
+    "gorilla": "ゴリラ",
+    "chimpanzee": "チンパンジー",
+    "orangutan": "オランウータン",
+    "sloth": "ナマケモノ",
+    "otter": "カワウソ",
+    "beaver": "ビーバー",
+    "raccoon": "アライグマ",
+    "skunk": "スカンク",
+    "hedgehog": "ハリネズミ",
+    "bat": "コウモリ",
+    "mole": "モグラ",
+    "meerkat": "ミーアキャット",
+    "camel": "ラクダ",
+    "llama": "リャマ",
+    "hippopotamus": "カバ",
+    "rhinoceros": "サイ",
+    "degu": "デグー",
+    "ferret": "フェレット",
+    "seal": "アザラシ",
+    "sea_lion": "アシカ",
+    "walrus": "セイウチ",
+    "dolphin": "イルカ",
+    "whale": "クジラ",
+    "orca": "シャチ",
+    "manatee": "マナティー",
+
+    "parrot": "オウム",
+    "penguin": "ペンギン",
+    "owl": "フクロウ",
+    "eagle": "ワシ",
+    "hawk": "タカ",
+    "falcon": "ハヤブサ",
+    "crow": "カラス",
+    "raven": "ワタリガラス",
+    "sparrow": "スズメ",
+    "pigeon": "ハト",
+    "dove": "ハト",
+    "duck": "アヒル",
+    "goose": "ガチョウ",
+    "swan": "ハクチョウ",
+    "chicken": "ニワトリ",
+    "rooster": "オンドリ",
+    "flamingo": "フラミンゴ",
+    "peacock": "クジャク",
+    "ostrich": "ダチョウ",
+    "toucan": "オオハシ",
+    "hummingbird": "ハチドリ",
+    "woodpecker": "キツツキ",
+    "kingfisher": "カワセミ",
+    "pelican": "ペリカン",
+    "seagull": "カモメ",
+    "crane_bird": "ツル",
+    "stork": "コウノトリ",
+    "turkey": "七面鳥",
+    "quail": "ウズラ",
+
+    "goldfish": "金魚",
+    "koi": "コイ",
+    "shark": "サメ",
+    "hammerhead_shark": "シュモクザメ",
+    "whale_shark": "ジンベエザメ",
+    "ray": "エイ",
+    "clownfish": "カクレクマノミ",
+    "tuna": "マグロ",
+    "salmon": "サケ",
+    "eel": "ウナギ",
+    "octopus": "タコ",
+    "squid": "イカ",
+    "jellyfish": "クラゲ",
+    "crab": "カニ",
+    "lobster": "ロブスター",
+    "shrimp": "エビ",
+    "starfish": "ヒトデ",
+    "seahorse": "タツノオトシゴ",
+    "sea_turtle": "ウミガメ",
+    "coral": "サンゴ",
+    "clam": "ハマグリ",
+    "snail": "カタツムリ",
+
+    "turtle": "カメ",
+    "tortoise": "リクガメ",
+    "snake": "ヘビ",
+    "cobra": "コブラ",
+    "python_snake": "ニシキヘビ",
+    "lizard": "トカゲ",
+    "gecko": "ヤモリ",
+    "chameleon": "カメレオン",
+    "iguana": "イグアナ",
+    "crocodile": "ワニ",
+    "alligator": "アリゲーター",
+    "frog": "カエル",
+    "tree_frog": "アマガエル",
+    "toad": "ヒキガエル",
+    "salamander": "サンショウウオ",
+    "axolotl": "ウーパールーパー",
+
+    "butterfly": "チョウ",
+    "moth": "ガ",
+    "bee": "ハチ",
+    "bumblebee": "マルハナバチ",
+    "wasp": "スズメバチ",
+    "ant": "アリ",
+    "ladybug": "テントウムシ",
+    "beetle": "甲虫",
+    "stag_beetle": "クワガタ",
+    "rhinoceros_beetle": "カブトムシ",
+    "dragonfly": "トンボ",
+    "grasshopper": "バッタ",
+    "cricket": "コオロギ",
+    "mantis": "カマキリ",
+    "cicada": "セミ",
+    "firefly": "ホタル",
+    "spider": "クモ",
+    "scorpion": "サソリ",
+    "centipede": "ムカデ",
+    "millipede": "ヤスデ",
+    "caterpillar": "イモムシ",
+    "earthworm": "ミミズ",
+
+    "flower": "花",
+    "rose": "バラ",
+    "tulip": "チューリップ",
+    "sunflower": "ヒマワリ",
+    "cherry_blossom": "桜",
+    "tree": "木",
+    "pine_tree": "松の木",
+    "cactus": "サボテン",
+    "mushroom": "キノコ",
+    "leaf": "葉っぱ",
+    "grass": "草",
+    "sun": "太陽",
+    "moon": "月",
+    "star": "星",
+    "cloud": "雲",
+    "rainbow": "虹",
+    "mountain": "山",
+    "volcano": "火山",
+    "river": "川",
+    "ocean": "海",
+
+    "house": "家",
+    "castle": "城",
+    "school": "学校",
+    "car": "車",
+    "bicycle": "自転車",
+    "train": "電車",
+    "airplane": "飛行機",
+    "ship": "船",
+    "chair": "椅子",
+    "table": "テーブル",
+    "bed": "ベッド",
+    "sofa": "ソファ",
+    "book": "本",
+    "clock": "時計",
+    "umbrella": "傘",
+    "backpack": "リュック",
+    "cup": "コップ",
+    "smartphone": "スマートフォン",
+    "apple": "リンゴ",
+    "banana": "バナナ",
+    "cake": "ケーキ",
+    "pizza": "ピザ",
+    "bread": "パン",
+}
+
+
+
 
 _state: dict = {}
 _lock = threading.Lock()
@@ -294,6 +494,10 @@ def classify_image(path: str) -> dict:
     """
     s = load_model()
     img = _to_rgb(Image.open(path))
+    size = max(img.size)
+    padded = Image.new("RGB", (size, size), (255, 255, 255))
+    padded.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
+    img = padded
     with torch.no_grad():
         x = s["preprocess"](img).unsqueeze(0)
         f = s["model"].encode_image(x)
@@ -302,7 +506,14 @@ def classify_image(path: str) -> dict:
 
     probs = _softmax(LOGIT_SCALE * (s["text_vecs"] @ img_vec))
     order = np.argsort(-probs)[:3]
-    top3 = [{"label": s["names"][i], "prob": round(float(probs[i]), 3)} for i in order]
+    top3 = [
+    {
+        "label": s["names"][i],
+        "label_ja": LABELS_JA.get(s["names"][i], s["names"][i]),
+        "prob": round(float(probs[i]), 3)
+    }
+    for i in order
+    ]
     best = top3[0]
     return {
         "label": best["label"] if best["prob"] >= CONFIDENCE_THRESHOLD else None,
