@@ -87,7 +87,7 @@ export default function DrawingCanvas() {
             const formData = new FormData();
 
             formData.append("title", "無題");
-            formData.append("file", blob, "drawing.png");
+            formData.append("image", blob, "drawing.png");
 
             try {
                 const response = await fetch("/api/drawings/upload", {
