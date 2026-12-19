@@ -1,6 +1,7 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
+import { createArtwork } from "../units/createArtwors";
 
 export default function Gallery() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -112,6 +113,49 @@ export default function Gallery() {
       ROOM_WIDTH, ROOM_HEIGHT, WALL_THICKNESS,
       0, ROOM_HEIGHT / 2, -ROOM_DEPTH / 2,
       wallMaterial
+    );
+
+    // 奥の壁に作品を展示
+    scene.add(
+      createArtwork(
+        "/artworks/sample.png",
+        0,
+        2,
+        -9.8
+      )
+    );
+
+    // 左の壁に作品を展示
+    scene.add(
+      createArtwork(
+        "/artworks/sample.png",
+        -5.8,
+        2,
+        0,
+        Math.PI / 2
+      )
+    );
+
+    // 右の壁に作品を展示
+    scene.add(
+      createArtwork(
+        "/artworks/sample.png",
+        5.8,
+        2,
+        0,
+        -Math.PI / 2
+      )
+    );
+
+    // 手前の壁に作品を展示
+    scene.add(
+      createArtwork(
+        "artworks/sample.png",
+        0,
+        2,
+        9.8,
+        Math.PI
+      )
     );
 
     // 手前の壁
@@ -305,16 +349,35 @@ export default function Gallery() {
 
       window.removeEventListener("resize", handleResize);
 
+      const materials = new Set<THREE.Material>();
+      const textures = new Set<THREE.Texture>();
+
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
+
+          const meshMaterials = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+
+          for (const material of meshMaterials) {
+            materials.add(material);
+
+            if (
+              material instanceof THREE.MeshBasicMaterial ||
+              material instanceof THREE.MeshStandardMaterial
+            ) {
+              if (material.map) {
+                textures.add(material.map);
+              }
+            }
+          }
         }
       });
 
-      floorMaterial.dispose();
-      wallMaterial.dispose();
-      ceilingMaterial.dispose();
-
+      textures.forEach((texture) => texture.dispose());
+      materials.forEach((material) => material.dispose());
+      
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", resetKeys);
