@@ -1,7 +1,10 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
-import { createArtwork } from "../units/createArtwors";
+import { createArtwork } from "../utils/createArtwors";
+import { fetchDrawings } from "../api/drawings";
+
+import { getArtworkPositions } from "../utils/artworkPositions";
 
 export default function Gallery() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -115,49 +118,51 @@ export default function Gallery() {
       wallMaterial
     );
 
-    // 奥の壁に作品を展示
-    scene.add(
-      createArtwork(
-        "/artworks/sample.png",
-        0,
-        2,
-        -9.8
-      )
-    );
+    // 通信の中断を管理
+    const abortController = new AbortController();
 
-    // 左の壁に作品を展示
-    scene.add(
-      createArtwork(
-        "/artworks/sample.png",
-        -5.8,
-        2,
-        0,
-        Math.PI / 2
-      )
-    );
+    // 作品の配置座標
+    const artworkPositions = getArtworkPositions();
 
-    // 右の壁に作品を展示
-    scene.add(
-      createArtwork(
-        "/artworks/sample.png",
-        5.8,
-        2,
-        0,
-        -Math.PI / 2
-      )
-    );
+    // 作品の取得・展示
+    const loadArtworks = async () => {
+      try {
+        const drawings = await fetchDrawings(
+          abortController.signal
+        );
 
-    // 手前の壁に作品を展示
-    scene.add(
-      createArtwork(
-        "artworks/sample.png",
-        0,
-        2,
-        9.8,
-        Math.PI
-      )
-    );
+        if (abortController.signal.aborted) return;
 
+        const count = Math.min(
+          drawings.length,
+          artworkPositions.length
+        );
+
+        for (let i = 0; i < count; i++) {
+          const drawing = drawings[i];
+          const position = artworkPositions[i];
+
+          const artwork = createArtwork(
+            drawing.image_url,
+            position.x,
+            position.y,
+            position.z,
+            position.rotationY
+          );
+
+          scene.add(artwork);
+        }
+
+        console.log(`${count}件の作品を展示しました`);
+      } catch (error) {
+        if (abortController.signal.aborted) return;
+
+        console.error("作品の取得に失敗しました", error);
+      }
+    };
+
+    loadArtworks();
+    
     // 手前の壁
     createBox(
       ROOM_WIDTH, ROOM_HEIGHT, WALL_THICKNESS,
@@ -345,6 +350,8 @@ export default function Gallery() {
       
     // 終了処理
     return () => {
+      abortController.abort();
+
       renderer.setAnimationLoop(null);
 
       window.removeEventListener("resize", handleResize);
