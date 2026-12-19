@@ -158,3 +158,36 @@ def get_drawing_image(drawing_id: int):
     finally:
         cur.close()
         conn.close()
+        
+@router.get("/rooms")
+def get_rooms():
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT id, title, predicted_label, created_at
+                FROM drawings
+                ORDER BY created_at DESC;
+            """)
+            results = cur.fetchall()
+
+    rooms = {}
+    for row in results:
+        label = row[2]
+        if label not in rooms:
+            rooms[label] = {
+                "label": label,
+                "label_ja": LABELS_JA.get(label, label) or "わからない部屋",
+                "drawings": []
+            }
+        rooms[label]["drawings"].append({
+            "id": row[0],
+            "title": row[1],
+            "image_url": f"/api/drawings/{row[0]}/image",
+            "created_at": row[3]
+        })
+
+    return sorted(
+        rooms.values(),
+        key=lambda room: len(room["drawings"]),
+        reverse=True
+    )
