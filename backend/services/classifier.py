@@ -16,8 +16,8 @@ import open_clip  # noqa: E402
 import torch  # noqa: E402
 from PIL import Image  # noqa: E402
 
-MODEL_NAME = "ViT-B-32"
-PRETRAINED = "laion2b_s34b_b79k"
+MODEL_NAME = "ViT-L-14"
+PRETRAINED = "laion2b_s32b_b82k"
 LOGIT_SCALE = 100.0           # CLIP が学習時に使った温度。差を広げて確率にする
 CONFIDENCE_THRESHOLD = 0.35   # これ未満は「わからない」(label=None)
 
@@ -547,6 +547,19 @@ def classify_image(path: str) -> dict:
     """
     s = load_model()
     img = _to_rgb(Image.open(path))
+
+    # 描かれた部分だけ切り取る
+    arr = np.array(img)
+    mask = (arr < 248).any(axis=2)
+    if mask.any():
+        ys, xs = np.where(mask)
+        margin = 20
+        x0 = max(xs.min() - margin, 0)
+        x1 = min(xs.max() + margin, img.width)
+        y0 = max(ys.min() - margin, 0)
+        y1 = min(ys.max() + margin, img.height)
+        img = img.crop((x0, y0, x1, y1))
+
     size = max(img.size)
     padded = Image.new("RGB", (size, size), (255, 255, 255))
     padded.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
