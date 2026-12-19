@@ -1,4 +1,7 @@
-from fastapi import APIRouter, HTTPException
+import os
+import uuid
+
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 from database import get_connection
 
@@ -7,14 +10,39 @@ router=APIRouter(
     tags=["drawings"]
 )
 
-class DrawingCreate(BaseModel):
-    title: str
-    image_path: str
-    predicted_label: str | None = None
+UPLOAD_DIR = "uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-@router.post("/")
-def create_drawing(drawing: DrawingCreate):
+@router.post("/upload")
+async def upload_drawing(
+    title: str=Form(...),
+    image: UploadFile=File(...)
+):
+    # 画像形式の確認
+    allowed_types={
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp"
+    }
+
+    if image.content_type not in allowed_types:
+        raise HTTPException(
+            status_code=400,
+            details="JPEG, PNG, WebP形式の画像を送信してください"
+        )
+
+    # 一意なファイル名を生成
+    extension = allowed_types[image.content_type]
+    filename = f"{uuid.uuid4().hex}{extension}"
+    image_path= os.path.join(UPLOAD_DIR, filename)
+
     try:
+        # 画像ファイルを保存
+        with open(image_path, "wb") as f:
+            while chunk := await image.read(1024 * 1024):
+                f.write(chunk)
+
+        # DBに画像情報を保存
         with get_connection() as conn:
             with conn.cursor() as cur:
                 cur.execute(
@@ -24,14 +52,10 @@ def create_drawing(drawing: DrawingCreate):
                     VALUES (%s,%s,%s)
                     RETURNING id, title, image_path, predicted_label, created_at;
                     """,
-                    (
-                        drawing.title,
-                        drawing.image_path,
-                        drawing.predicted_label
-                    )
+                    (title, image_path, None)
                 )
-
                 result=cur.fetchone()
+
         return {
             "id": result[0],
             "title": result[1],
@@ -40,6 +64,10 @@ def create_drawing(drawing: DrawingCreate):
             "created_at": result[4]
         }
     except Exception as e:
+        # DB登録に失敗した場合は保存した画像を削除
+        if os.path.exists(image_path):
+            os.remove(image_path)
+
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/")
