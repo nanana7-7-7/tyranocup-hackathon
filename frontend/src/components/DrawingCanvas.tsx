@@ -231,8 +231,24 @@ export default function DrawingCanvas() {
                             aria-label={c}
                         />
                     ))}
-                    <button onClick={() => setTool("eraser")}>消しゴム</button>
-                    <button onClick={() => setTool("fill")}>塗りつぶし</button>
+                    <button
+                        onClick={() => setTool("pen")}
+                        style={{ background: tool === "pen" ? "#e8dfc8" : undefined }}
+                    >
+                        ペン
+                    </button>
+                    <button
+                        onClick={() => setTool(tool === "eraser" ? "pen" : "eraser")}
+                        style={{ background: tool === "eraser" ? "#e8dfc8" : undefined }}
+                    >
+                        消しゴム
+                    </button>
+                    <button
+                        onClick={() => setTool(tool === "fill" ? "pen" : "fill")}
+                        style={{ background: tool === "fill" ? "#e8dfc8" : undefined }}
+                    >
+                        塗りつぶし
+                    </button>
                     <button onClick={undo}>ひとつ戻る</button>
                     <button onClick={() => { saveHistory(); clearCanvas(); }}>全消去</button>
                     <label>
