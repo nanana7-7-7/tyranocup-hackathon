@@ -90,7 +90,6 @@ LABELS = {
     # =========================
     # 鳥類
     # =========================
-    "bird": "a drawing of a bird",
     "parrot": "a drawing of a parrot",
     "penguin": "a drawing of a penguin",
     "owl": "a drawing of an owl",
@@ -308,7 +307,6 @@ LABELS_JA = {
     "orca": "シャチ",
     "manatee": "マナティー",
 
-    "bird": "鳥",
     "parrot": "オウム",
     "penguin": "ペンギン",
     "owl": "フクロウ",
