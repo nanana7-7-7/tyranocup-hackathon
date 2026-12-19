@@ -75,6 +75,23 @@ export default function DrawingCanvas() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     };
 
+    // CanvasをPNG画像に変換する
+    const exportImage = () => {
+        const canvas = canvasRef.current;
+
+        if (!canvas) return;
+
+        canvas.toBlob((blob) => {
+            if (!blob) return;
+            
+            console.log(blob);
+
+            const url = URL.createObjectURL(blob);
+
+            window.open(url, "_blank");
+        }, "image/png");
+    }
+
     return (
         <div className="drawing-area">
             <canvas
@@ -89,6 +106,7 @@ export default function DrawingCanvas() {
             />
 
             <button onClick={clearCanvas}>全消去</button>
+            <button onClick={exportImage}>画像変換</button>
         </div>
     );
 }
