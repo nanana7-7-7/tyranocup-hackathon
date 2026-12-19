@@ -123,7 +123,6 @@ LABELS = {
     # =========================
     # 魚類・海の生き物
     # =========================
-    "fish": "a drawing of a fish",
     "goldfish": "a drawing of a goldfish",
     "koi": "a drawing of a koi fish",
     "shark": "a drawing of a shark",
@@ -337,7 +336,6 @@ LABELS_JA = {
     "turkey": "七面鳥",
     "quail": "ウズラ",
 
-    "fish": "魚",
     "goldfish": "金魚",
     "koi": "コイ",
     "shark": "サメ",
@@ -496,6 +494,10 @@ def classify_image(path: str) -> dict:
     """
     s = load_model()
     img = _to_rgb(Image.open(path))
+    size = max(img.size)
+    padded = Image.new("RGB", (size, size), (255, 255, 255))
+    padded.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
+    img = padded
     with torch.no_grad():
         x = s["preprocess"](img).unsqueeze(0)
         f = s["model"].encode_image(x)

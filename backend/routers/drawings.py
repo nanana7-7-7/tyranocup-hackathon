@@ -74,7 +74,8 @@ async def upload_drawing(
             "predicted_label": result[3],
             "created_at": result[4],
             "confidence": prediction["confidence"],
-            "top3": prediction["top3"]
+            "top3": prediction["top3"],
+            "predicted_label_ja": LABELS_JA.get(result[3], result[3])
         }
     except Exception as e:
         # DB登録に失敗した場合は保存した画像を削除
@@ -158,7 +159,7 @@ def get_drawing_image(drawing_id: int):
     finally:
         cur.close()
         conn.close()
-        
+
 @router.get("/rooms")
 def get_rooms():
     with get_connection() as conn:
