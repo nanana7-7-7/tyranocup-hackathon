@@ -214,3 +214,10 @@ h1 {
 .gallery canvas {
   display: block;
 }
+
+.drawing-canvas {
+  touch-action: none;          /* スクロール・ピンチズームを止める */
+  user-select: none;           /* テキスト選択を止める */
+  -webkit-user-select: none;
+  -webkit-touch-callout: none; /* iOSの長押しメニューを止める */
+}
