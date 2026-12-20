@@ -1,7 +1,7 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
-import { createArtwork } from "../utils/createArtwors";
+import { createArtwork } from "../utils/createArtwork";
 import { fetchDrawings } from "../api/drawings";
 
 import { getArtworkPositions } from "../utils/artworkPositions";
@@ -124,8 +124,28 @@ export default function Gallery() {
     // 作品の配置座標
     const artworkPositions = getArtworkPositions();
 
+    // 展示済みの作品ID
+    const displayedIds = new Set<number>();
+
+    // 次に作品を配置する位置
+    let nextPositionIndex = 0;
+
+    // 通信状況
+    let isFetching = false;
+
+    // 作品一覧の取得間隔(ms)
+    const POLLING_INTERVAL = 3000;
+
     // 作品の取得・展示
     const loadArtworks = async () => {
+      // 通信中または終了処理後なら実行しない
+      if (isFetching || abortController.signal.aborted) {
+        return;
+      }
+
+      isFetching = true;
+
+
       try {
         const drawings = await fetchDrawings(
           abortController.signal
@@ -133,15 +153,20 @@ export default function Gallery() {
 
         if (abortController.signal.aborted) return;
 
-        const count = Math.min(
-          drawings.length,
-          artworkPositions.length
-        );
+        for (const drawing of drawings) {
+          // 展示済み作品はスキップ
+          if (displayedIds.has(drawing.id)) {
+            continue;
+          }
 
-        for (let i = 0; i < count; i++) {
-          const drawing = drawings[i];
-          const position = artworkPositions[i];
+          // 展示可能数を超えたら終了
+          if (nextPositionIndex >= artworkPositions.length) {
+            break;
+          }
 
+          const position = artworkPositions[nextPositionIndex];
+
+          //作品の生成
           const artwork = createArtwork(
             drawing.image_url,
             position.x,
@@ -150,19 +175,31 @@ export default function Gallery() {
             position.rotationY
           );
 
+          // シーンに追加
           scene.add(artwork);
+
+          // 展示済みとして記録
+          displayedIds.add(drawing.id);
+
+          // 次の展示位置へ進む
+          nextPositionIndex++;
+
+          console.log(`作品ID ${drawing.id} を展示しました`);
         }
-
-        console.log(`${count}件の作品を展示しました`);
       } catch (error) {
-        if (abortController.signal.aborted) return;
-
-        console.error("作品の取得に失敗しました", error);
+        if (!abortController.signal.aborted) {
+          console.error("作品の取得に失敗しました", error);
+        }
+      } finally {
+        isFetching = false;
       }
     };
 
-    loadArtworks();
-    
+    const pollingId = window.setInterval(
+      loadArtworks,
+      POLLING_INTERVAL
+    );
+
     // 手前の壁
     createBox(
       ROOM_WIDTH, ROOM_HEIGHT, WALL_THICKNESS,
@@ -350,6 +387,8 @@ export default function Gallery() {
       
     // 終了処理
     return () => {
+      window.clearInterval(pollingId);
+
       abortController.abort();
 
       renderer.setAnimationLoop(null);

@@ -1,11 +1,14 @@
 import * as THREE from "three";
+import { createArtworkLabel } from "./createArtworkLabel";
 
 export function createArtwork(
     imageUrl: string,
     x: number,
     y: number,
     z: number,
-    rotationY: number = 0
+    rotationY: number = 0,
+    title: string = "無題",
+    predictedLabel: string | null = null
 ) {
     const ARTWORK_SIZE = 1.8;
     const FRAME_WIDTH = 0.08;
@@ -58,6 +61,21 @@ export function createArtwork(
 
     group.add(frame);
 
+    // 説明プレート
+    const label = createArtworkLabel(
+        title,
+        predictedLabel
+    );
+
+    // 説明プレートの位置
+    label.position.set(
+        0,
+        -1.3,
+        FRAME_DEPTH / 2 + 0.001
+    );
+
+    group.add(label);
+    
     // 作品全体の位置と向き
     group.position.set(x, y, z);
     group.rotation.y = rotationY;
