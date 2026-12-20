@@ -1,6 +1,10 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
+import { createArtwork } from "../utils/createArtwors";
+import { fetchDrawings } from "../api/drawings";
+
+import { getArtworkPositions } from "../utils/artworkPositions";
 
 export default function Gallery() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -114,6 +118,51 @@ export default function Gallery() {
       wallMaterial
     );
 
+    // 通信の中断を管理
+    const abortController = new AbortController();
+
+    // 作品の配置座標
+    const artworkPositions = getArtworkPositions();
+
+    // 作品の取得・展示
+    const loadArtworks = async () => {
+      try {
+        const drawings = await fetchDrawings(
+          abortController.signal
+        );
+
+        if (abortController.signal.aborted) return;
+
+        const count = Math.min(
+          drawings.length,
+          artworkPositions.length
+        );
+
+        for (let i = 0; i < count; i++) {
+          const drawing = drawings[i];
+          const position = artworkPositions[i];
+
+          const artwork = createArtwork(
+            drawing.image_url,
+            position.x,
+            position.y,
+            position.z,
+            position.rotationY
+          );
+
+          scene.add(artwork);
+        }
+
+        console.log(`${count}件の作品を展示しました`);
+      } catch (error) {
+        if (abortController.signal.aborted) return;
+
+        console.error("作品の取得に失敗しました", error);
+      }
+    };
+
+    loadArtworks();
+    
     // 手前の壁
     createBox(
       ROOM_WIDTH, ROOM_HEIGHT, WALL_THICKNESS,
@@ -301,20 +350,41 @@ export default function Gallery() {
       
     // 終了処理
     return () => {
+      abortController.abort();
+
       renderer.setAnimationLoop(null);
 
       window.removeEventListener("resize", handleResize);
 
+      const materials = new Set<THREE.Material>();
+      const textures = new Set<THREE.Texture>();
+
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
+
+          const meshMaterials = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+
+          for (const material of meshMaterials) {
+            materials.add(material);
+
+            if (
+              material instanceof THREE.MeshBasicMaterial ||
+              material instanceof THREE.MeshStandardMaterial
+            ) {
+              if (material.map) {
+                textures.add(material.map);
+              }
+            }
+          }
         }
       });
 
-      floorMaterial.dispose();
-      wallMaterial.dispose();
-      ceilingMaterial.dispose();
-
+      textures.forEach((texture) => texture.dispose());
+      materials.forEach((material) => material.dispose());
+      
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", resetKeys);
