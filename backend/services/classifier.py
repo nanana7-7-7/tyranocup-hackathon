@@ -1,7 +1,9 @@
-"""CLIP によるゼロショット画像分類。
+"""CLIP による画像分類。
 
-絵を CLIP で512次元のベクトルにし、ラベル文("a drawing of a cat" など)の
+絵を CLIP でベクトルにし、ラベル文("a drawing of a cat" など)の
 ベクトルとの近さを softmax で確率にして、最も近いラベルを返す。
+QuickDrawで学習した分類器ファイルがあれば、その確信度が高いときだけ
+学習側の判定を採用し、それ以外はゼロショット分類にフォールバックする。
 """
 import os
 import threading
@@ -20,9 +22,20 @@ MODEL_NAME = "ViT-L-14"
 PRETRAINED = "laion2b_s32b_b82k"
 LOGIT_SCALE = 100.0           # CLIP が学習時に使った温度。差を広げて確率にする
 CONFIDENCE_THRESHOLD = 0.35   # これ未満は「わからない」(label=None)
+TRAINED_THRESHOLD = 0.60      # 学習側を採用する確信度の下限
+
+# QuickDrawで学習した分類器（backend/quickdraw_classifier.npz）
+# 無ければゼロショット分類のみで動く
+_NPZ_PATH = os.path.join(
+    os.path.dirname(__file__), "..", "quickdraw_classifier.npz"
+)
+try:
+    _trained = np.load(_NPZ_PATH) if os.path.exists(_NPZ_PATH) else None
+except Exception as e:
+    print(f"trained classifier load failed: {e}")
+    _trained = None
 
 # 日本語ではなく英語で書く(このモデルは英語中心)
-
 
 LABELS = {
     # =========================
@@ -241,6 +254,7 @@ LABELS = {
     "cake": "a drawing of a cake",
     "pizza": "a drawing of a pizza",
     "bread": "a drawing of bread",
+
     # =========================
     # 果物
     # =========================
@@ -270,6 +284,45 @@ LABELS = {
     "dragon_fruit": "a drawing of a dragon fruit",
     "lychee": "a drawing of a lychee",
     "pomegranate": "a drawing of a pomegranate",
+
+    # =========================
+    # QuickDraw追加分
+    # =========================
+    "dragon": "a drawing of a dragon",
+    "mermaid": "a drawing of a mermaid",
+    "angel": "a drawing of an angel",
+    "snowman": "a drawing of a snowman",
+    "ice_cream": "a drawing of ice cream",
+    "hamburger": "a drawing of a hamburger",
+    "donut": "a drawing of a donut",
+    "cookie": "a drawing of a cookie",
+    "carrot": "a drawing of a carrot",
+    "potato": "a drawing of a potato",
+    "onion": "a drawing of an onion",
+    "hot_air_balloon": "a drawing of a hot air balloon",
+    "helicopter": "a drawing of a helicopter",
+    "bus": "a drawing of a bus",
+    "truck": "a drawing of a truck",
+    "motorbike": "a drawing of a motorbike",
+    "sailboat": "a drawing of a sailboat",
+    "lighthouse": "a drawing of a lighthouse",
+    "bridge": "a drawing of a bridge",
+    "tent": "a drawing of a tent",
+    "guitar": "a drawing of a guitar",
+    "piano": "a drawing of a piano",
+    "trumpet": "a drawing of a trumpet",
+    "violin": "a drawing of a violin",
+    "camera": "a drawing of a camera",
+    "television": "a drawing of a television",
+    "computer": "a drawing of a computer",
+    "key": "a drawing of a key",
+    "scissors": "a drawing of scissors",
+    "eyeglasses": "a drawing of eyeglasses",
+    "hat": "a drawing of a hat",
+    "shoe": "a drawing of a shoe",
+    "crown": "a drawing of a crown",
+    "snowflake": "a drawing of a snowflake",
+    "lightning": "a drawing of lightning",
 }
 
 
@@ -470,6 +523,7 @@ LABELS_JA = {
     "cake": "ケーキ",
     "pizza": "ピザ",
     "bread": "パン",
+
     "orange": "オレンジ",
     "mandarin_orange": "みかん",
     "lemon": "レモン",
@@ -496,9 +550,43 @@ LABELS_JA = {
     "dragon_fruit": "ドラゴンフルーツ",
     "lychee": "ライチ",
     "pomegranate": "ざくろ",
+
+    "dragon": "ドラゴン",
+    "mermaid": "人魚",
+    "angel": "天使",
+    "snowman": "雪だるま",
+    "ice_cream": "アイスクリーム",
+    "hamburger": "ハンバーガー",
+    "donut": "ドーナツ",
+    "cookie": "クッキー",
+    "carrot": "にんじん",
+    "potato": "じゃがいも",
+    "onion": "たまねぎ",
+    "hot_air_balloon": "気球",
+    "helicopter": "ヘリコプター",
+    "bus": "バス",
+    "truck": "トラック",
+    "motorbike": "バイク",
+    "sailboat": "ヨット",
+    "lighthouse": "灯台",
+    "bridge": "橋",
+    "tent": "テント",
+    "guitar": "ギター",
+    "piano": "ピアノ",
+    "trumpet": "トランペット",
+    "violin": "バイオリン",
+    "camera": "カメラ",
+    "television": "テレビ",
+    "computer": "コンピューター",
+    "key": "鍵",
+    "scissors": "はさみ",
+    "eyeglasses": "眼鏡",
+    "hat": "帽子",
+    "shoe": "靴",
+    "crown": "王冠",
+    "snowflake": "雪の結晶",
+    "lightning": "雷",
 }
-
-
 
 
 _state: dict = {}
@@ -542,8 +630,11 @@ def _softmax(logits: np.ndarray) -> np.ndarray:
 def classify_image(path: str) -> dict:
     """画像ファイルを分類する。
 
-    戻り値: {"label": str | None, "confidence": float, "top3": [{"label", "prob"}]}
+    戻り値: {"label": str | None, "confidence": float,
+             "top3": [{"label", "label_ja", "prob"}], "method": str}
     確信度が CONFIDENCE_THRESHOLD 未満なら label は None(= わからない)。
+    学習済み分類器の確信度が TRAINED_THRESHOLD 以上なら学習側を採用し、
+    それ以外はゼロショット分類を使う。
     """
     s = load_model()
     img = _to_rgb(Image.open(path))
@@ -560,29 +651,45 @@ def classify_image(path: str) -> dict:
         y1 = min(ys.max() + margin, img.height)
         img = img.crop((x0, y0, x1, y1))
 
+    # 白い正方形に貼ってからCLIPに渡す（端が切り取られないように）
     size = max(img.size)
     padded = Image.new("RGB", (size, size), (255, 255, 255))
     padded.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
     img = padded
+
     with torch.no_grad():
         x = s["preprocess"](img).unsqueeze(0)
         f = s["model"].encode_image(x)
         f = f / f.norm(dim=-1, keepdim=True)
     img_vec = f[0].numpy().astype(np.float32)
 
+    # ゼロショット分類（全ラベル）
     probs = _softmax(LOGIT_SCALE * (s["text_vecs"] @ img_vec))
+    names = s["names"]
+    method = "zero_shot"
+
+    # 学習済み分類器があり、次元が合っていて、確信度が高いときだけ採用
+    if _trained is not None and _trained["coef"].shape[1] == img_vec.shape[0]:
+        trained_logits = _trained["coef"] @ img_vec + _trained["intercept"]
+        trained_probs = _softmax(trained_logits)
+        if trained_probs.max() >= TRAINED_THRESHOLD:
+            probs = trained_probs
+            names = list(_trained["classes"])
+            method = "trained"
+
     order = np.argsort(-probs)[:3]
     top3 = [
-    {
-        "label": s["names"][i],
-        "label_ja": LABELS_JA.get(s["names"][i], s["names"][i]),
-        "prob": round(float(probs[i]), 3)
-    }
-    for i in order
+        {
+            "label": names[i],
+            "label_ja": LABELS_JA.get(names[i], names[i]),
+            "prob": round(float(probs[i]), 3),
+        }
+        for i in order
     ]
     best = top3[0]
     return {
         "label": best["label"] if best["prob"] >= CONFIDENCE_THRESHOLD else None,
         "confidence": best["prob"],
         "top3": top3,
+        "method": method,
     }
