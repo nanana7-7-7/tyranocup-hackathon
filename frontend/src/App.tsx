@@ -1,5 +1,6 @@
 import DrawingCanvas from './components/DrawingCanvas';
 import Gallary from './components/Gallery';
+import RoomsPage from './components/RoomsPage';
 import './App.css';
 
 function App() {
@@ -14,8 +15,12 @@ function App() {
     );
   }
 
-  if (path === "/gallary") {
+  if (path === "/gallary" || path === "/gallery") {
     return <Gallary />;
+  }
+
+  if (path === "/rooms") {
+    return <RoomsPage />;
   }
 
   return (
@@ -27,8 +32,14 @@ function App() {
       <br />
 
       <a href="/gallary">美術館に入る</a>
+
+      <br />
+
+      <a href="/rooms">部屋一覧を見る</a>
     </main>
   );
 }
 
 export default App;
+
+
