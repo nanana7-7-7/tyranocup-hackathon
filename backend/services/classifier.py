@@ -16,8 +16,8 @@ import open_clip  # noqa: E402
 import torch  # noqa: E402
 from PIL import Image  # noqa: E402
 
-MODEL_NAME = "ViT-B-32"
-PRETRAINED = "laion2b_s34b_b79k"
+MODEL_NAME = "ViT-L-14"
+PRETRAINED = "laion2b_s32b_b82k"
 LOGIT_SCALE = 100.0           # CLIP が学習時に使った温度。差を広げて確率にする
 CONFIDENCE_THRESHOLD = 0.35   # これ未満は「わからない」(label=None)
 
@@ -241,6 +241,35 @@ LABELS = {
     "cake": "a drawing of a cake",
     "pizza": "a drawing of a pizza",
     "bread": "a drawing of bread",
+    # =========================
+    # 果物
+    # =========================
+    "orange": "a drawing of an orange",
+    "mandarin_orange": "a drawing of a mandarin orange",
+    "lemon": "a drawing of a lemon",
+    "grapefruit": "a drawing of a grapefruit",
+    "strawberry": "a drawing of a strawberry",
+    "grape": "a drawing of grapes",
+    "peach": "a drawing of a peach",
+    "pear": "a drawing of a pear",
+    "watermelon": "a drawing of a watermelon",
+    "melon": "a drawing of a melon",
+    "pineapple": "a drawing of a pineapple",
+    "mango": "a drawing of a mango",
+    "kiwi_fruit": "a drawing of a kiwi fruit",
+    "cherry": "a drawing of cherries",
+    "blueberry": "a drawing of blueberries",
+    "raspberry": "a drawing of raspberries",
+    "persimmon": "a drawing of a persimmon",
+    "fig": "a drawing of a fig",
+    "plum": "a drawing of a plum",
+    "apricot": "a drawing of an apricot",
+    "avocado": "a drawing of an avocado",
+    "coconut": "a drawing of a coconut",
+    "papaya": "a drawing of a papaya",
+    "dragon_fruit": "a drawing of a dragon fruit",
+    "lychee": "a drawing of a lychee",
+    "pomegranate": "a drawing of a pomegranate",
 }
 
 
@@ -441,6 +470,32 @@ LABELS_JA = {
     "cake": "ケーキ",
     "pizza": "ピザ",
     "bread": "パン",
+    "orange": "オレンジ",
+    "mandarin_orange": "みかん",
+    "lemon": "レモン",
+    "grapefruit": "グレープフルーツ",
+    "strawberry": "いちご",
+    "grape": "ぶどう",
+    "peach": "もも",
+    "pear": "なし",
+    "watermelon": "すいか",
+    "melon": "メロン",
+    "pineapple": "パイナップル",
+    "mango": "マンゴー",
+    "kiwi_fruit": "キウイ",
+    "cherry": "さくらんぼ",
+    "blueberry": "ブルーベリー",
+    "raspberry": "ラズベリー",
+    "persimmon": "かき",
+    "fig": "いちじく",
+    "plum": "すもも",
+    "apricot": "あんず",
+    "avocado": "アボカド",
+    "coconut": "ココナッツ",
+    "papaya": "パパイヤ",
+    "dragon_fruit": "ドラゴンフルーツ",
+    "lychee": "ライチ",
+    "pomegranate": "ざくろ",
 }
 
 
@@ -492,6 +547,19 @@ def classify_image(path: str) -> dict:
     """
     s = load_model()
     img = _to_rgb(Image.open(path))
+
+    # 描かれた部分だけ切り取る
+    arr = np.array(img)
+    mask = (arr < 248).any(axis=2)
+    if mask.any():
+        ys, xs = np.where(mask)
+        margin = 20
+        x0 = max(xs.min() - margin, 0)
+        x1 = min(xs.max() + margin, img.width)
+        y0 = max(ys.min() - margin, 0)
+        y1 = min(ys.max() + margin, img.height)
+        img = img.crop((x0, y0, x1, y1))
+
     size = max(img.size)
     padded = Image.new("RGB", (size, size), (255, 255, 255))
     padded.paste(img, ((size - img.width) // 2, (size - img.height) // 2))
