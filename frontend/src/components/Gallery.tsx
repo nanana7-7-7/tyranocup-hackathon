@@ -1,7 +1,7 @@
 import { useRef, useEffect } from "react";
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
-import { createArtwork } from "../utils/createArtwors";
+import { createArtwork } from "../utils/createArtwork";
 import { fetchDrawings } from "../api/drawings";
 
 import { getArtworkPositions } from "../utils/artworkPositions";
@@ -388,7 +388,7 @@ export default function Gallery() {
     // 終了処理
     return () => {
       window.clearInterval(pollingId);
-      
+
       abortController.abort();
 
       renderer.setAnimationLoop(null);
