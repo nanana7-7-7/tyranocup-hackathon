@@ -172,7 +172,9 @@ export default function Gallery() {
             position.x,
             position.y,
             position.z,
-            position.rotationY
+            position.rotationY,
+            drawing.title,
+            drawing.predicted_label_ja
           );
 
           // シーンに追加
