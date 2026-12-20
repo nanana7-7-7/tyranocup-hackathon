@@ -24,22 +24,59 @@ function App() {
   }
 
   return (
-    <main>
-      <h1>作品展示アプリ</h1>
+    <main className="home">
+      <div className="home-hero">
+        <p className="home-kicker">AI MUSEUM</p>
+        <h1 className="home-title">作品展示アプリ</h1>
+        <p className="home-lead">
+          絵を描くと、AIが「何の絵か」を判定して
+          <br />
+          ジャンルごとの部屋に飾ってくれる美術館です。
+        </p>
+      </div>
 
-      <a href="/draw">絵を描く</a>
+      <nav className="home-menu">
+        <a className="home-card home-card-primary" href="/draw">
+          <span className="home-card-icon">🎨</span>
+          <span className="home-card-title">絵を描く</span>
+          <span className="home-card-desc">
+            キャンバスに描いて、AIに判定してもらおう
+          </span>
+        </a>
 
-      <br />
+        <a className="home-card" href="/gallary">
+          <span className="home-card-icon">🏛️</span>
+          <span className="home-card-title">美術館に入る</span>
+          <span className="home-card-desc">
+            3Dの美術館を歩いて作品を見て回れる
+          </span>
+        </a>
 
-      <a href="/gallary">美術館に入る</a>
+        <a className="home-card" href="/rooms">
+          <span className="home-card-icon">🖼️</span>
+          <span className="home-card-title">部屋一覧を見る</span>
+          <span className="home-card-desc">
+            ラベルごとに分けられた作品を一覧で見る
+          </span>
+        </a>
+      </nav>
 
-      <br />
-
-      <a href="/rooms">部屋一覧を見る</a>
+      <ol className="home-steps">
+        <li>
+          <span className="home-step-num">1</span>
+          絵を描く
+        </li>
+        <li>
+          <span className="home-step-num">2</span>
+          AIが判定する
+        </li>
+        <li>
+          <span className="home-step-num">3</span>
+          部屋に飾られる
+        </li>
+      </ol>
     </main>
   );
 }
 
 export default App;
-
-

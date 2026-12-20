@@ -424,3 +424,124 @@ textarea {
   margin-top: 16px;
   margin-bottom: 28px;
 }
+
+/* ===== トップページ ===== */
+/* App.css の末尾へ追加する */
+
+.home {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 64px 24px;
+  background:
+    radial-gradient(ellipse at top, #fff8e6 0%, transparent 55%),
+    #f3efe7;
+}
+
+.home-hero {
+  text-align: center;
+  margin-bottom: 48px;
+}
+
+.home-kicker {
+  letter-spacing: 0.45em;
+  font-size: 13px;
+  color: #8b6f47;
+  margin: 0 0 12px;
+}
+
+.home-title {
+  font-size: 56px;
+  letter-spacing: 0.12em;
+  color: #3a3226;
+  margin: 0 0 20px;
+}
+
+.home-lead {
+  font-size: 18px;
+  line-height: 1.9;
+  color: #6b5f4c;
+  margin: 0;
+}
+
+.home-menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.home-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 24px;
+  background: white;
+  border: 6px solid #8b6f47;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(58, 50, 38, 0.15);
+  text-decoration: none;
+  color: #3a3226;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+.home-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(58, 50, 38, 0.22);
+}
+
+.home-card-primary {
+  background: #fff8e6;
+  border-color: #6d5636;
+}
+
+.home-card-icon {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.home-card-title {
+  font-size: 24px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+}
+
+.home-card-desc {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #7a6f5c;
+  text-align: center;
+}
+
+.home-steps {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: 56px auto 0;
+  color: #6b5f4c;
+  font-size: 16px;
+}
+
+.home-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #8b6f47;
+  color: white;
+  font-weight: bold;
+  font-size: 14px;
+}
