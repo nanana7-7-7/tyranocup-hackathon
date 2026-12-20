@@ -263,6 +263,18 @@ export default function DrawingCanvas() {
                             aria-label={c}
                         />
                     ))}
+                    <label className="color-picker">
+                        自由な色
+                        <input
+                            type="color"
+                            value={color}
+                            onChange={(e) => {
+                                setColor(e.target.value);
+                                if (tool === "eraser") setTool("pen");
+                            }}
+                        />
+                        {color}
+                    </label>
                 </div>
                 <canvas
                     ref={canvasRef}
